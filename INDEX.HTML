@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Meena Ji Video App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script>
+        const API_KEY = 'AIzaSyAA8zrFbK8LA8LjXeZ6jfBXHD5iEYqElv0';
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Custom styles for video cards */
+        .video-card:hover .video-thumbnail {
+            transform: scale(1.03);
+            transition: transform 0.3s ease;
+        }
+        
+        /* Sidebar animation */
+        @keyframes slideIn {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+        
+        .sidebar-animation {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        /* Advanced video card animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .video-card {
+            transition: all 0.3s ease;
+        }
+        
+        .video-card:hover {
+            transform: scale(1.05) rotate(1deg);
+            box-shadow: 0 15px 30px rgba(236, 72, 153, 0.3);
+            animation: float 3s ease-in-out infinite;
+            z-index: 10;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .video-thumbnail {
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        /* Loading animation */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+            border: 4px solid rgba(0,0,0,0.1);
+            border-radius: 50%;
+            border-top: 4px solid #ec4899;
+            width: 40px;
+            height: 40px;
+        }
+        
+        #download-btn {
+            transition: all 0.3s ease;
+        }
+        
+        #download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <!-- Header/Navbar -->
+    <header class="sticky top-0 z-50 bg-white shadow-sm">
+        <div class="flex items-center justify-between px-2 sm:px-4 py-2">
+            <!-- Left section -->
+            <div class="flex items-center space-x-4">
+                <button id="menu-btn" class="p-2 rounded-full hover:bg-gray-200">
+                    <i class="fas fa-bars text-gray-700"></i>
+                </button>
+                <div class="flex items-center cursor-pointer">
+                    <i class="fas fa-video text-pink-600 text-2xl"></i>
+                    <span class="ml-1 font-bold text-lg">Meena Ji</span>
+                </div>
+            </div>
+            
+            <!-- Middle section - Search bar -->
+            <div class="hidden md:flex items-center flex-1 max-w-2xl mx-4">
+                <div class="relative w-full">
+                    <input type="text" placeholder="Search" 
+                           class="w-full border border-gray-300 rounded-l-full py-2 px-4 focus:outline-none focus:border-blue-500">
+                    <button id="search-btn" class="absolute right-0 top-0 h-full px-5 bg-gray-100 border border-l-0 border-gray-300 rounded-r-full hover:bg-gray-200">
+                        <i class="fas fa-search text-gray-600"></i>
+                    </button>
+                </div>
+                <button class="ml-2 p-2 rounded-full bg-gray-100 hover:bg-gray-200">
+                    <i class="fas fa-microphone text-gray-600"></i>
+                </button>
+            </div>
+            
+            <!-- Right section -->
+            <div class="flex items-center space-x-4">
+                <button class="p-2 rounded-full bg-pink-600 hover:bg-pink-700 text-white md:hidden">
+                    <i class="fas fa-search text-lg"></i>
+                </button>
+                <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white cursor-pointer">
+                    <span class="font-medium">U</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Search Modal -->
+    <div id="mobile-search" class="fixed inset-0 bg-white z-50 hidden">
+        <div class="flex items-center p-4 bg-pink-600">
+            <button id="close-search-btn" class="p-2 rounded-full hover:bg-pink-700 text-white mr-2">
+                <i class="fas fa-arrow-left text-xl"></i>
+            </button>
+            <div class="relative flex-1">
+                <input type="text" placeholder="Search videos..." 
+                       class="w-full bg-white rounded-full py-3 px-4 focus:outline-none focus:ring-2 focus:ring-pink-500">
+                <button id="mobile-search-btn" class="absolute right-0 top-0 h-full px-5 text-pink-600 hover:text-pink-700">
+                    <i class="fas fa-search text-lg"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-search-results" class="p-4 overflow-y-auto h-full">
+            <!-- Search results will appear here -->
+        </div>
+    </div>
+
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="hidden md:block w-64 bg-white h-screen fixed overflow-y-auto pt-2">
+            <div class="px-4 py-2">
+                <!-- Main sections -->
+                <div class="mb-4">
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer bg-gray-100">
+                        <i class="fas fa-home text-red-600 mr-4"></i>
+                        <span class="font-medium">Home</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <i class="fas fa-compass text-gray-700 mr-4"></i>
+                        <span>Explore</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <i class="fas fa-subscript text-gray-700 mr-4"></i>
+                        <span>Subscriptions</span>
+                    </div>
+                </div>
+                
+                <!-- Library section -->
+                <div class="border-t border-gray-200 pt-4 mb-4">
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <i class="fas fa-photo-video text-gray-700 mr-4"></i>
+                        <span>Library</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <i class="fas fa-history text-gray-700 mr-4"></i>
+                        <span>History</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <i class="fas fa-play-circle text-gray-700 mr-4"></i>
+                        <span>Your videos</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <i class="fas fa-clock text-gray-700 mr-4"></i>
+                        <span>Watch later</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <i class="fas fa-thumbs-up text-gray-700 mr-4"></i>
+                        <span>Liked videos</span>
+                    </div>
+                </div>
+                
+                <!-- Subscriptions section -->
+                <div class="border-t border-gray-200 pt-4 mb-4">
+                    <h3 class="px-4 py-1 font-medium">SUBSCRIPTIONS</h3>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <div class="w-6 h-6 rounded-full bg-red-500 mr-4"></div>
+                        <span>Channel 1</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <div class="w-6 h-6 rounded-full bg-blue-500 mr-4"></div>
+                        <span>Channel 2</span>
+                    </div>
+                    <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                        <div class="w-6 h-6 rounded-full bg-green-500 mr-4"></div>
+                        <span>Channel 3</span>
+                    </div>
+                </div>
+                
+            </div>
+        </aside>
+
+        <!-- Mobile sidebar overlay -->
+        <div id="mobile-sidebar" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+            <div class="w-4/5 max-w-xs bg-white h-full sidebar-animation">
+                <div class="flex items-center p-4 border-b border-gray-200">
+                    <button id="close-menu-btn" class="p-2 rounded-full hover:bg-gray-200 mr-2">
+                        <i class="fas fa-times text-gray-700"></i>
+                    </button>
+                    <div class="flex items-center cursor-pointer">
+                        <i class="fas fa-video text-pink-600 text-2xl"></i>
+                        <span class="ml-1 font-bold text-lg">Meena Ji</span>
+                    </div>
+                </div>
+                <div class="overflow-y-auto h-full">
+                    <!-- Mobile sidebar content (same as desktop but without icons) -->
+                    <div class="px-4 py-2">
+                        <div class="mb-4">
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer bg-gray-100">
+                                <span class="font-medium">Home</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Explore</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Subscriptions</span>
+                            </div>
+                        </div>
+                        
+                        <div class="border-t border-gray-200 pt-4 mb-4">
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Library</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>History</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Your videos</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Watch later</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Liked videos</span>
+                            </div>
+                        </div>
+                        
+                        <div class="border-t border-gray-200 pt-4 mb-4">
+                            <h3 class="px-4 py-1 font-medium">SUBSCRIPTIONS</h3>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Channel 1</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Channel 2</span>
+                            </div>
+                            <div class="flex items-center px-4 py-2 rounded-lg hover:bg-gray-200 cursor-pointer">
+                                <span>Channel 3</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main content -->
+        <main class="flex-1 md:ml-64 p-2 sm:p-4">
+            <!-- Video player container (hidden by default) -->
+            <div id="video-player-container" class="hidden fixed bottom-4 right-4 z-50 w-full max-w-xs sm:max-w-md md:w-80 bg-black rounded-lg shadow-xl overflow-hidden">
+                <div class="relative" style="padding-bottom: 56.25%"> <!-- 16:9 aspect ratio -->
+                    <iframe id="video-player" class="absolute top-0 left-0 w-full h-full" 
+                            frameborder="0" allow="accelerometer; autoplay; encrypted-media" 
+                            allowfullscreen></iframe>
+                </div>
+                <div id="video-info" class="p-2 bg-white">
+                    <div class="flex justify-between items-start">
+                        <h2 id="video-title" class="text-sm font-bold line-clamp-2 flex-1"></h2>
+                        <button id="close-video-btn" class="ml-2 text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center mt-1">
+                        <div class="w-6 h-6 rounded-full bg-gray-300 mr-2"></div>
+                        <div>
+                            <p id="video-channel" class="text-xs font-medium"></p>
+                            <p id="video-stats" class="text-xxs text-gray-600"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Categories bar -->
+            <div class="flex space-x-1 sm:space-x-2 overflow-x-auto pb-2 mb-4 px-1 sm:px-2 scrollbar-hide">
+                <button class="px-3 py-1 bg-black text-white rounded-full whitespace-nowrap">All</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Music</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Gaming</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Live</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Comedy</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Podcasts</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Cooking</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Recently uploaded</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">Watched</button>
+                <button class="px-3 py-1 bg-gray-200 rounded-full whitespace-nowrap hover:bg-gray-300">New to you</button>
+            </div>
+            
+            <!-- Videos grid -->
+            <div id="loading-spinner" class="flex justify-center items-center py-8">
+                <div class="loading-spinner"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4 hidden" id="videos-grid">
+                <!-- Video card 1 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black bg-opacity-70 text-white text-xs px-1 rounded">10:30</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">Never Gonna Give You Up - Rick Astley (Official Music Video)</h3>
+                                <p class="text-gray-600 text-xs mt-1">Rick Astley • 1.2B views • 5 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video card 2 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/9bZkp7q19f0/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">4:13</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">PSY - GANGNAM STYLE(강남스타일) M/V</h3>
+                                <p class="text-gray-600 text-xs mt-1">officialpsy • 4.5B views • 11 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video card 3 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/JGwWNGJdvx8/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">3:23</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">Ed Sheeran - Shape of You [Official Video]</h3>
+                                <p class="text-gray-600 text-xs mt-1">Ed Sheeran • 5.9B views • 6 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video card 4 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/RgKAFK5djSk/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">3:53</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">Wiz Khalifa - See You Again ft. Charlie Puth [Official Video]</h3>
+                                <p class="text-gray-600 text-xs mt-1">Wiz Khalifa • 6B views • 8 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video card 5 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">4:01</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">Luis Fonsi - Despacito ft. Daddy Yankee</h3>
+                                <p class="text-gray-600 text-xs mt-1">Luis Fonsi • 7.8B views • 6 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video card 6 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/OPf0YbXqDm0/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">3:24</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">Mark Ronson - Uptown Funk ft. Bruno Mars</h3>
+                                <p class="text-gray-600 text-xs mt-1">Mark Ronson • 4.8B views • 8 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video card 7 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/YQHsXMglC9A/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">3:49</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">Adele - Hello</h3>
+                                <p class="text-gray-600 text-xs mt-1">Adele • 3.6B views • 7 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video card 8 -->
+                <div class="video-card bg-white rounded-lg overflow-hidden cursor-pointer">
+                    <div class="relative">
+                        <img src="https://i.ytimg.com/vi/09R8_2nJtjg/hqdefault.jpg" alt="Video thumbnail" class="w-full h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">3:32</span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">Maroon 5 - Sugar</h3>
+                                <p class="text-gray-600 text-xs mt-1">Maroon 5 • 3.9B views • 8 years ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize YouTube API
+        function initYouTubeAPI() {
+            gapi.load('client', () => {
+                gapi.client.init({
+                    'apiKey': API_KEY,
+                    'discoveryDocs': ['https://www.googleapis.com/discovery/v1/apis/youtube/v3/rest']
+                }).then(() => {
+                    console.log('YouTube API initialized');
+                    fetchTrendingVideos();
+                });
+            });
+        }
+
+        async function fetchTrendingVideos() {
+            try {
+                const response = await gapi.client.youtube.videos.list({
+                    part: 'snippet,contentDetails,statistics',
+                    chart: 'mostPopular',
+                    maxResults: 12,
+                    regionCode: 'IN'
+                });
+                
+                const videos = response.result.items;
+                displayVideos(videos);
+            } catch (error) {
+                console.error('Error fetching videos:', error);
+            }
+        }
+
+        function displayVideos(videos) {
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const videosGrid = document.getElementById('videos-grid');
+            
+            loadingSpinner.classList.add('hidden');
+            videosGrid.classList.remove('hidden');
+            videosGrid.innerHTML = ''; // Clear existing videos
+            
+            videos.forEach(video => {
+                const duration = formatDuration(video.contentDetails.duration);
+                const videoCard = document.createElement('div');
+                videoCard.className = 'video-card bg-white rounded-lg overflow-hidden cursor-pointer';
+                
+                videoCard.dataset.videoId = video.id;
+                videoCard.dataset.videoData = JSON.stringify(video);
+                videoCard.innerHTML = `
+                    <div class="relative">
+                        <img src="${video.snippet.thumbnails.medium.url}" alt="${video.snippet.title}" class="w-full h-32 sm:h-40 object-cover video-thumbnail">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xs px-1 rounded">
+                            ${formatDuration(video.contentDetails.duration)}
+                        </span>
+                    </div>
+                    <div class="p-2">
+                        <div class="flex">
+                            <div class="flex-shrink-0 mr-3">
+                                <div class="w-9 h-9 rounded-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-sm line-clamp-2">${video.snippet.title}</h3>
+                                <p class="text-gray-600 text-xs mt-1">
+                                    ${video.snippet.channelTitle} • 
+                                    ${formatViews(video.statistics.viewCount)} views • 
+                                    ${new Date(video.snippet.publishedAt).toLocaleDateString()}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                videosGrid.appendChild(videoCard);
+            });
+        }
+
+        function formatViews(views) {
+            if (views >= 1000000) {
+                return (views / 1000000).toFixed(1) + 'M';
+            } else if (views >= 1000) {
+                return (views / 1000).toFixed(1) + 'K';
+            }
+            return views;
+        }
+
+        function formatDuration(duration) {
+            const match = duration.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
+            const hours = (match[1] ? parseInt(match[1]) : 0);
+            const minutes = (match[2] ? parseInt(match[2]) : 0);
+            const seconds = (match[3] ? parseInt(match[3]) : 0);
+            
+            return [
+                hours ? hours.toString().padStart(2, '0') + ':' : '',
+                minutes.toString().padStart(2, '0'),
+                ':' + seconds.toString().padStart(2, '0')
+            ].join('');
+        }
+
+        function playVideo(videoId, videoData) {
+            const playerContainer = document.getElementById('video-player-container');
+            const player = document.getElementById('video-player');
+            const videoTitle = document.getElementById('video-title');
+            const videoChannel = document.getElementById('video-channel');
+            const videoStats = document.getElementById('video-stats');
+            
+            // Set video info
+            videoTitle.textContent = videoData.snippet.title;
+            videoChannel.textContent = videoData.snippet.channelTitle;
+            videoStats.textContent = `${formatViews(videoData.statistics.viewCount)} views • ${new Date(videoData.snippet.publishedAt).toLocaleDateString()}`;
+            
+            // Set iframe source with proper parameters
+            player.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&enablejsapi=1`;
+            
+            // Show player
+            playerContainer.classList.remove('hidden');
+        }
+
+        // Close video button
+        document.getElementById('close-video-btn').addEventListener('click', () => {
+            document.getElementById('video-player-container').classList.add('hidden');
+            document.getElementById('video-player').src = '';
+        });
+
+        // Initialize on load with error handling
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                initYouTubeAPI();
+            } catch (error) {
+                console.error('Failed to initialize YouTube API:', error);
+                // Fallback to showing static videos if API fails
+                document.getElementById('loading-spinner').classList.add('hidden');
+                document.getElementById('videos-grid').classList.remove('hidden');
+            }
+        });
+        
+        // Handle search
+        const searchBtn = document.getElementById('search-btn');
+        const searchInput = document.querySelector('input[type="text"]');
+        
+        searchBtn.addEventListener('click', async () => {
+            const query = searchInput.value.trim();
+            if (query) {
+                try {
+                    // Show loading spinner
+                    document.getElementById('loading-spinner').classList.remove('hidden');
+                    document.getElementById('videos-grid').classList.add('hidden');
+                    
+                    const response = await gapi.client.youtube.search.list({
+                        part: 'snippet',
+                        q: query,
+                        maxResults: 12,
+                        type: 'video',
+                        maxResults: 12
+                    });
+                    
+                    if (response.result.items && response.result.items.length > 0) {
+                        const videoIds = response.result.items.map(item => item.id.videoId).filter(id => id);
+                        const videosResponse = await gapi.client.youtube.videos.list({
+                            part: 'snippet,contentDetails,statistics',
+                            id: videoIds.join(',')
+                        });
+                        
+                        if (videosResponse.result.items) {
+                            displayVideos(videosResponse.result.items);
+                        }
+                    } else {
+                        document.getElementById('loading-spinner').classList.add('hidden');
+                        document.getElementById('videos-grid').innerHTML = '<p class="text-center py-4">No videos found</p>';
+                        document.getElementById('videos-grid').classList.remove('hidden');
+                    }
+                } catch (error) {
+                    console.error('Error searching videos:', error);
+                    document.getElementById('loading-spinner').classList.add('hidden');
+                    document.getElementById('videos-grid').innerHTML = '<p class="text-center py-4">Error loading videos</p>';
+                    document.getElementById('videos-grid').classList.remove('hidden');
+                }
+            }
+        });
+
+        // Also handle Enter key press in search input
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchBtn.click();
+            }
+        });
+
+        // Mobile search functionality
+        const mobileSearchBtn = document.querySelector('.md\\:hidden .fa-search').closest('button');
+        const mobileSearchModal = document.getElementById('mobile-search');
+        const closeSearchBtn = document.getElementById('close-search-btn');
+        const mobileSearchInput = mobileSearchModal.querySelector('input[type="text"]');
+        const mobileSearchSubmit = document.getElementById('mobile-search-btn');
+        const mobileSearchResults = document.getElementById('mobile-search-results');
+        
+        mobileSearchBtn.addEventListener('click', () => {
+            mobileSearchModal.classList.remove('hidden');
+            mobileSearchInput.focus();
+        });
+        
+        closeSearchBtn.addEventListener('click', () => {
+            mobileSearchModal.classList.add('hidden');
+            mobileSearchResults.innerHTML = '';
+        });
+        
+        async function performMobileSearch(query) {
+            try {
+                mobileSearchResults.innerHTML = '<div class="text-center py-8"><div class="loading-spinner mx-auto"></div></div>';
+                
+                const response = await gapi.client.youtube.search.list({
+                    part: 'snippet',
+                    q: query,
+                    maxResults: 12,
+                    type: 'video'
+                });
+                
+                if (response.result.items && response.result.items.length > 0) {
+                    const videoIds = response.result.items.map(item => item.id.videoId).filter(id => id);
+                    const videosResponse = await gapi.client.youtube.videos.list({
+                        part: 'snippet,contentDetails,statistics',
+                        id: videoIds.join(',')
+                    });
+                    
+                    if (videosResponse.result.items) {
+                        displayMobileSearchResults(videosResponse.result.items);
+                    }
+                } else {
+                    mobileSearchResults.innerHTML = '<p class="text-center py-4 text-gray-600">No videos found</p>';
+                }
+            } catch (error) {
+                console.error('Error searching videos:', error);
+                mobileSearchResults.innerHTML = '<p class="text-center py-4 text-gray-600">Error loading videos</p>';
+            }
+        }
+        
+        function displayMobileSearchResults(videos) {
+            mobileSearchResults.innerHTML = '';
+            
+            videos.forEach(video => {
+                const videoElement = document.createElement('div');
+                videoElement.className = 'flex items-center mb-4 p-2 rounded-lg hover:bg-gray-100 cursor-pointer';
+                videoElement.dataset.videoId = video.id;
+                videoElement.dataset.videoData = JSON.stringify(video);
+                
+                videoElement.innerHTML = `
+                    <div class="flex-shrink-0 mr-3 relative">
+                        <img src="${video.snippet.thumbnails.default.url}" alt="${video.snippet.title}" class="w-16 h-16 object-cover rounded-lg">
+                        <span class="absolute bottom-1 right-1 bg-black text-white text-xxs px-1 rounded">
+                            ${formatDuration(video.contentDetails.duration)}
+                        </span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-sm font-medium text-gray-900 truncate">${video.snippet.title}</h3>
+                        <p class="text-xs text-gray-600 truncate">${video.snippet.channelTitle}</p>
+                        <p class="text-xxs text-gray-500">${formatViews(video.statistics.viewCount)} views</p>
+                    </div>
+                `;
+                
+                mobileSearchResults.appendChild(videoElement);
+            });
+        }
+        
+        // Handle mobile search submission
+        mobileSearchSubmit.addEventListener('click', () => {
+            const query = mobileSearchInput.value.trim();
+            if (query) {
+                performMobileSearch(query);
+            }
+        });
+        
+        // Also handle Enter key press in mobile search
+        mobileSearchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const query = mobileSearchInput.value.trim();
+                if (query) {
+                    performMobileSearch(query);
+                }
+            }
+        });
+
+        // Toggle mobile sidebar
+        const menuBtn = document.getElementById('menu-btn');
+        const closeMenuBtn = document.getElementById('close-menu-btn');
+        const mobileSidebar = document.getElementById('mobile-sidebar');
+        
+        menuBtn.addEventListener('click', () => {
+            mobileSidebar.classList.remove('hidden');
+        });
+        
+        closeMenuBtn.addEventListener('click', () => {
+            mobileSidebar.classList.add('hidden');
+        });
+        
+        // Close sidebar when clicking outside
+        mobileSidebar.addEventListener('click', (e) => {
+            if (e.target === mobileSidebar) {
+                mobileSidebar.classList.add('hidden');
+            }
+        });
+        
+        // Handle all button clicks
+        document.addEventListener('click', async (e) => {
+            // Video card click
+            const videoCard = e.target.closest('.video-card');
+            if (videoCard) {
+                const videoId = videoCard.dataset.videoId;
+                const videoData = JSON.parse(videoCard.dataset.videoData);
+                if (videoId && videoData) {
+                    playVideo(videoId, videoData);
+                }
+            }
+            
+            // Mobile search result click
+            const mobileResult = e.target.closest('[data-video-id]');
+            if (mobileResult) {
+                const videoId = mobileResult.dataset.videoId;
+                const videoData = JSON.parse(mobileResult.dataset.videoData);
+                if (videoId && videoData) {
+                    playVideo(videoId, videoData);
+                    mobileSearchModal.classList.add('hidden');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
